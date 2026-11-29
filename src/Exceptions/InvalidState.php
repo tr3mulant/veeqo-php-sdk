@@ -6,7 +6,7 @@ use RuntimeException;
 
 /**
  * The OAuth callback's state is missing or doesn't match the one sent to Veeqo, so the code is never exchanged.
- * Not a subclass of Saloon's InvalidStateException, so callers catch ours (ADR 0001).
+ * Deliberately not a subclass of Saloon's InvalidStateException (ADR 0001).
  */
 class InvalidState extends RuntimeException implements VeeqoException
 {

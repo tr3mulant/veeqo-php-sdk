@@ -159,7 +159,7 @@ Route::get('/veeqo/callback', function (Request $request, VeeqoOAuth $oauth) {
         $token = $oauth->getAccessToken($request->string('code')->toString(), $request->query('state'), session()->pull('veeqo_state'))
             ->getAccessToken();
     } catch (InvalidState) {
-        return redirect('/')->with('error', 'The Veeqo connection expired. Please try again.');
+        return redirect('/')->with('error', 'The Veeqo connection could not be verified. Please try again.');
     }
 
     $company = Veeqo::withAccessToken($token)->currentCompany()->get();
