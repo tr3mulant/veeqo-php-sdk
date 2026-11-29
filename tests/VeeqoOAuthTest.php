@@ -1,11 +1,13 @@
 <?php
 
 use Saloon\Contracts\OAuthAuthenticator;
-use Saloon\Exceptions\InvalidStateException;
+use Saloon\Exceptions\SaloonException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\OAuth2\GetAccessTokenRequest;
+use TremulantTech\Veeqo\Exceptions\InvalidState;
 use TremulantTech\Veeqo\Exceptions\Unauthorized;
+use TremulantTech\Veeqo\Exceptions\VeeqoException;
 use TremulantTech\Veeqo\VeeqoOAuth;
 
 function veeqoOAuth(): VeeqoOAuth
@@ -63,7 +65,7 @@ it('refuses to exchange the code unless the state matches', function (?string $s
     $mock = new MockClient([GetAccessTokenRequest::class => MockResponse::make(['access_token' => 'token-123'])]);
 
     expect(fn () => veeqoOAuth()->withMockClient($mock)->getAccessToken('the-code', $state, $expectedState))
-        ->toThrow(InvalidStateException::class);
+        ->toThrow(InvalidState::class);
     $mock->assertNothingSent();
 })->with([
     'mismatched' => ['state-1', 'state-2'],
@@ -71,6 +73,11 @@ it('refuses to exchange the code unless the state matches', function (?string $s
     'missing from the callback' => [null, 'state-1'],
     'both empty' => ['', ''],
 ]);
+
+it('reports a state mismatch as an sdk exception, not a saloon one', function () {
+    expect(new InvalidState)->toBeInstanceOf(VeeqoException::class)
+        ->not->toBeInstanceOf(SaloonException::class);
+});
 
 it('throws the sdk exception when the exchange fails', function () {
     $mock = new MockClient([GetAccessTokenRequest::class => MockResponse::make(['error' => 'invalid_grant'], 401)]);

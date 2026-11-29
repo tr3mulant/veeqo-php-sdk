@@ -139,6 +139,7 @@ These are typed from Veeqo's doc examples only, so every field except `id` is nu
 
 ```php
 use Illuminate\Http\Request;
+use TremulantTech\Veeqo\Exceptions\InvalidState;
 use TremulantTech\Veeqo\Veeqo;
 use TremulantTech\Veeqo\VeeqoOAuth;
 
@@ -154,9 +155,12 @@ Route::get('/veeqo/callback', function (Request $request, VeeqoOAuth $oauth) {
         return redirect('/')->with('error', 'Veeqo access was declined.');
     }
 
-    // Throws InvalidStateException unless the state matches.
-    $token = $oauth->getAccessToken($request->string('code')->toString(), $request->query('state'), session()->pull('veeqo_state'))
-        ->getAccessToken();
+    try {
+        $token = $oauth->getAccessToken($request->string('code')->toString(), $request->query('state'), session()->pull('veeqo_state'))
+            ->getAccessToken();
+    } catch (InvalidState) {
+        return redirect('/')->with('error', 'The Veeqo connection could not be verified. Please try again.');
+    }
 
     $company = Veeqo::withAccessToken($token)->currentCompany()->get();
 
