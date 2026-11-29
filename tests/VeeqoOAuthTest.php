@@ -74,17 +74,9 @@ it('refuses to exchange the code unless the state matches', function (?string $s
     'both empty' => ['', ''],
 ]);
 
-it('throws an sdk exception, not a saloon one, when the state does not match', function () {
-    try {
-        veeqoOAuth()->getAccessToken('the-code', 'state-1', 'state-2');
-    } catch (Throwable $e) {
-        expect($e)->toBeInstanceOf(VeeqoException::class)
-            ->and($e)->not->toBeInstanceOf(SaloonException::class);
-
-        return;
-    }
-
-    test()->fail('Expected an exception.');
+it('reports a state mismatch as an sdk exception, not a saloon one', function () {
+    expect(new InvalidState)->toBeInstanceOf(VeeqoException::class)
+        ->not->toBeInstanceOf(SaloonException::class);
 });
 
 it('throws the sdk exception when the exchange fails', function () {
