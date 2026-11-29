@@ -3,13 +3,13 @@
 namespace TremulantTech\Veeqo;
 
 use Saloon\Contracts\OAuthAuthenticator;
-use Saloon\Exceptions\InvalidStateException;
 use Saloon\Helpers\OAuth2\OAuthConfig;
 use Saloon\Http\Connector;
 use Saloon\Http\Response;
 use Saloon\Traits\OAuth2\AuthorizationCodeGrant;
 use Saloon\Traits\Plugins\AcceptsJson;
 use Throwable;
+use TremulantTech\Veeqo\Exceptions\InvalidState;
 use TremulantTech\Veeqo\Exceptions\VeeqoRequestException;
 
 class VeeqoOAuth extends Connector
@@ -40,7 +40,7 @@ class VeeqoOAuth extends Connector
     public function getAccessToken(string $code, ?string $state, ?string $expectedState): OAuthAuthenticator
     {
         if ($state === null || $state === '' || $expectedState === null || ! hash_equals($expectedState, $state)) {
-            throw new InvalidStateException;
+            throw new InvalidState;
         }
 
         return $this->exchangeCode($code);
