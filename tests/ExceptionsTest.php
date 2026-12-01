@@ -5,15 +5,21 @@ use Saloon\Exceptions\Request\RequestException;
 use Saloon\Exceptions\Request\Statuses\NotFoundException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
+use TremulantTech\Veeqo\Data\ChannelSellables\CreateChannelSellableData;
 use TremulantTech\Veeqo\Exceptions\Forbidden;
 use TremulantTech\Veeqo\Exceptions\NotFound;
 use TremulantTech\Veeqo\Exceptions\RateLimited;
 use TremulantTech\Veeqo\Exceptions\ServerError;
 use TremulantTech\Veeqo\Exceptions\Unauthorized;
+use TremulantTech\Veeqo\Exceptions\UnexpectedResponse;
 use TremulantTech\Veeqo\Exceptions\ValidationFailed;
 use TremulantTech\Veeqo\Exceptions\VeeqoException;
 use TremulantTech\Veeqo\Exceptions\VeeqoRequestException;
+use TremulantTech\Veeqo\Requests\ChannelSellables\CreateChannelSellable;
 use TremulantTech\Veeqo\Requests\Orders\GetOrder;
+use TremulantTech\Veeqo\Requests\Orders\ListOrders;
+use TremulantTech\Veeqo\Requests\Tags\ListTags;
+use TremulantTech\Veeqo\Veeqo;
 
 function caught(MockResponse $response): VeeqoRequestException
 {
@@ -70,3 +76,20 @@ it('leaves connection failures as Saloon fatal exceptions', function () {
 
     expect(fn () => veeqo($mock)->send(new GetOrder(1)))->toThrow(FatalRequestException::class);
 });
+
+it('throws UnexpectedResponse when a 2xx body is not JSON', function (string $request, Closure $call) {
+    $response = MockResponse::make('<html>Bad gateway</html>', 200, ['Content-Type' => 'text/html']);
+
+    try {
+        $call(veeqo(new MockClient([$request => $response])));
+        $this->fail('Expected UnexpectedResponse');
+    } catch (UnexpectedResponse $e) {
+        expect($e->getResponse()->body())->toBe('<html>Bad gateway</html>')
+            ->and($e->mismatches())->toBe(['body is not JSON: Syntax error']);
+    }
+})->with([
+    'single entity' => [GetOrder::class, fn (Veeqo $veeqo) => $veeqo->orders()->get(1)],
+    'list' => [ListTags::class, fn (Veeqo $veeqo) => $veeqo->tags()->list()],
+    'paged list' => [ListOrders::class, fn (Veeqo $veeqo) => iterator_to_array($veeqo->orders()->list())],
+    'JSON:API entity' => [CreateChannelSellable::class, fn (Veeqo $veeqo) => $veeqo->channelSellables()->create(new CreateChannelSellableData(sellableId: 1, channelId: 2, remoteId: 'B0'))],
+]);
