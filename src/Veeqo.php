@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Generator;
+use JsonException;
 use LogicException;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\StreamInterface;
@@ -334,12 +335,12 @@ class Veeqo extends Connector implements HasPagination
              */
             protected function isLastPage(Response $response): bool
             {
-                return count($response->json()) < $this->perPageLimit;
+                return count(Veeqo::decode($response)) < $this->perPageLimit;
             }
 
             protected function getPageItems(Response $response, Request $request): array
             {
-                return $response->json();
+                return Veeqo::decode($response);
             }
         };
     }
@@ -373,7 +374,7 @@ class Veeqo extends Connector implements HasPagination
      */
     public function hydrate(string $class, Response $response): object
     {
-        return $this->map($class, $response->json(), $response);
+        return $this->map($class, self::decode($response), $response);
     }
 
     /**
@@ -388,7 +389,7 @@ class Veeqo extends Connector implements HasPagination
      */
     public function hydrateList(string $class, Response $response): array
     {
-        $items = $response->json();
+        $items = self::decode($response);
 
         if (! array_is_list($items)) {
             throw new UnexpectedResponse($response, ['Expected a JSON array']);
@@ -433,7 +434,7 @@ class Veeqo extends Connector implements HasPagination
      */
     public function hydrateJsonApi(string $class, Response $response): object
     {
-        return $this->map($class, self::unwrapJsonApi($response->json()), $response);
+        return $this->map($class, self::unwrapJsonApi(self::decode($response)), $response);
     }
 
     /**
@@ -532,6 +533,24 @@ class Veeqo extends Connector implements HasPagination
             return $this->mapper()->map($class, $source);
         } catch (MappingError $error) {
             throw UnexpectedResponse::fromMappingError($response, $error);
+        }
+    }
+
+    /**
+     * @internal
+     *
+     * Saloon decodes with JSON_THROW_ON_ERROR, so a non-JSON 2xx (a gateway's HTML page) would escape as JsonException (ADR 0001).
+     *
+     * @return array<array-key, mixed> As Saloon types json(), which is natively mixed.
+     *
+     * @throws UnexpectedResponse
+     */
+    public static function decode(Response $response): mixed
+    {
+        try {
+            return $response->json();
+        } catch (JsonException $error) {
+            throw new UnexpectedResponse($response, ["body is not JSON: {$error->getMessage()}"]);
         }
     }
 
