@@ -1,5 +1,7 @@
 # Veeqo PHP SDK
 
+Status: pre-1.0, the public API may change.
+
 A PHP and Laravel client for the [Veeqo API](https://developers.veeqo.com/api), built on [Saloon](https://docs.saloon.dev).
 
 ## Get Started
